@@ -23,6 +23,7 @@
 
   function daysBetween(fromStr, toStr) {
     var a = parseDate(fromStr), b = parseDate(toStr);
+    if (!a || !b) throw new Error("daysBetween: invalid date (" + fromStr + ", " + toStr + ")");
     return Math.round((b - a) / 86400000);
   }
 
@@ -30,6 +31,17 @@
     var n = new Date();
     var p = function (x) { return String(x).padStart(2, "0"); };
     return n.getFullYear() + "-" + p(n.getMonth() + 1) + "-" + p(n.getDate());
+  }
+
+  // Normalizes a title: non-strings become "", Unicode NFC, invisible/zero-width
+  // characters removed, control characters and whitespace runs collapsed to one space.
+  function cleanTitle(raw) {
+    if (typeof raw !== "string") return "";
+    return raw
+      .normalize("NFC")
+      .replace(/[\u200b-\u200f\u2060\ufeff\u202a-\u202e]/g, "")
+      .replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, " ")
+      .trim();
   }
 
   // ---------- 1. input validation ----------
@@ -42,7 +54,7 @@
     var existing = ctx.existingTasks || [];
     var errors = {};
 
-    var title = String(input.title == null ? "" : input.title).trim().replace(/\s+/g, " ");
+    var title = cleanTitle(input.title);
     if (title.length < TITLE_MIN) {
       errors.title = title.length === 0
         ? "Enter a task title."

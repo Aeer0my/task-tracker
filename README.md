@@ -5,11 +5,14 @@ Code-based implementation of one feature: add a task with validation and automat
 ## Files
 - `tracker-core.js` - validation + status logic (pure functions, no DOM)
 - `index.html` - user-facing form and list (output only)
-- `tests.js` - 10-case common test suite
+- `tests.js` - 10-case common test suite (same cases repeated in the low-code version)
+- `regression-tests.js` - tests added after the agentic code review
+- `review-repro.js` - reproduces the 7 candidate review findings
+- `REVIEW_LOG.md` - agentic review log
 
 ## Run
 - App: open `index.html` in any browser. No build step, no dependencies, no network, no stored data.
-- Tests: `node tests.js` (Node 14+). Exit code 0 = all passed.
+- Tests: `node tests.js` and `node regression-tests.js` (Node 14+). Exit code 0 = all passed.
 
 ## Feature contract
 Input: title (3-60 chars after trim), due date (real date, not in the past), priority (Low/Medium/High).
