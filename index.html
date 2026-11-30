@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Tracker - Add task</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1b2430; --muted:#5b6675; --line:#d5dae1; --accent:#1f5fbf; --bad:#b3261e;
+          --ok:#1e7a46; --soon:#9a6700; --today:#b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14181e; --card:#1c222b; --text:#e8ecf1; --muted:#9aa5b4; --line:#2e3744; --accent:#6ea3f2; --bad:#f2928b;
+            --ok:#6fcf97; --soon:#e6b450; --today:#f2928b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 16px; }
+  form, ul { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; }
+  label { display:block; font-weight:600; margin-top:12px; }
+  label:first-of-type { margin-top:0; }
+  input, select { width:100%; padding:8px 10px; margin-top:4px; border:1px solid var(--line); border-radius:6px;
+                  background:var(--bg); color:var(--text); font:inherit; }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .err { color:var(--bad); font-size:.9rem; min-height:1.2em; margin:2px 0 0; }
+  button { margin-top:16px; padding:10px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  #message { margin:12px 0; min-height:1.4em; font-weight:600; }
+  #message.ok { color:var(--ok); }
+  ul { list-style:none; margin:16px 0 0; padding:0; }
+  li { display:flex; justify-content:space-between; gap:12px; padding:12px 16px; border-top:1px solid var(--line); }
+  li:first-child { border-top:0; }
+  .meta { color:var(--muted); font-size:.9rem; }
+  .status { font-weight:600; white-space:nowrap; }
+  .status.s-today, .status.s-overdue { color:var(--today); }
+  .status.s-soon { color:var(--soon); }
+  .status.s-ok { color:var(--ok); }
+  .empty { color:var(--muted); padding:16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Task tracker</h1>
+
+  <form id="task-form" novalidate>
+    <label for="title">Task title</label>
+    <input id="title" name="title" type="text" autocomplete="off" aria-describedby="err-title">
+    <p class="err" id="err-title" role="alert"></p>
+
+    <label for="dueDate">Due date</label>
+    <input id="dueDate" name="dueDate" type="date" aria-describedby="err-dueDate">
+    <p class="err" id="err-dueDate" role="alert"></p>
+
+    <label for="priority">Priority</label>
+    <select id="priority" name="priority" aria-describedby="err-priority">
+      <option value="">Select priority</option>
+      <option>Low</option>
+      <option>Medium</option>
+      <option>High</option>
+    </select>
+    <p class="err" id="err-priority" role="alert"></p>
+
+    <button type="submit">Add task</button>
+  </form>
+
+  <p id="message" role="status"></p>
+  <ul id="task-list" aria-label="Tasks"></ul>
+</main>
+
+<script src="tracker-core.js"></script>
+<script>
+  // ---------- 3. user-facing output (DOM only; no business rules here) ----------
+  var tasks = [];                       // in-memory only: nothing is stored or sent anywhere
+  var form = document.getElementById("task-form");
+  var listEl = document.getElementById("task-list");
+  var msgEl = document.getElementById("message");
+  var FIELDS = ["title", "dueDate", "priority"];
+
+  function showErrors(errors) {
+    FIELDS.forEach(function (f) {
+      document.getElementById("err-" + f).textContent = errors[f] || "";
+    });
+  }
+
+  function statusClass(s) {
+    return { "Overdue": "s-overdue", "Due today": "s-today", "Due soon": "s-soon", "On track": "s-ok" }[s];
+  }
+
+  function renderList() {
+    listEl.textContent = "";
+    if (tasks.length === 0) {
+      var li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "No tasks yet. Add your first task above.";
+      listEl.appendChild(li);
+      return;
+    }
+    tasks.forEach(function (t) {
+      var li = document.createElement("li");
+      var left = document.createElement("div");
+      var name = document.createElement("div");
+      name.textContent = t.title;                       // textContent: user text is never parsed as HTML
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = "Due " + t.dueDate + " - " + t.priority + " priority";
+      left.appendChild(name); left.appendChild(meta);
+      var st = document.createElement("div");
+      st.className = "status " + statusClass(t.status);
+      st.textContent = t.status;
+      li.appendChild(left); li.appendChild(st);
+      listEl.appendChild(li);
+    });
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var result = TrackerCore.addTask(tasks, {
+      title: form.title.value,
+      dueDate: form.dueDate.value,
+      priority: form.priority.value
+    });
+    showErrors(result.errors);
+    if (result.ok) {
+      tasks = result.tasks;
+      msgEl.textContent = "Task added.";
+      msgEl.className = "ok";
+      form.reset();
+      renderList();
+    } else {
+      msgEl.textContent = "Fix the highlighted fields and try again.";
+      msgEl.className = "";
+    }
+  });
+
+  document.getElementById("dueDate").min = TrackerCore.todayString();
+  renderList();
+</script>
+</body>
+</html>
